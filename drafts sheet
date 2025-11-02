@@ -1,0 +1,340 @@
+'use client'
+import { useState, useEffect } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { ArrowLeft, Copy, Plus, Trash2 } from 'lucide-react'
+
+// Sample data structure for drafts
+const initialDrafts = {
+  compliance: [
+    {
+      id: '1',
+      title: 'GDPR Data Request',
+      message: `Dear [Customer Name],
+
+Thank you for reaching out regarding your GDPR data request. We take your privacy seriously and are committed to helping you with this matter.
+
+To proceed with your request, we need to verify your identity for security purposes. Please provide the following information:
+- The email address associated with your account
+- A brief description of the specific data you're requesting
+
+Once we receive this information, we'll process your request within 30 days as required by GDPR regulations.
+
+Best regards,
+[Your Name]
+Customer Support Team`
+    },
+    {
+      id: '2',
+      title: 'Privacy Policy Inquiry',
+      message: `Dear [Customer Name],
+
+Thank you for your question about our privacy policy. I'd be happy to clarify how we handle your data.
+
+[Specific answer based on their question]
+
+You can find our complete privacy policy at [link to privacy policy]. If you have any further questions about specific sections, please don't hesitate to ask.
+
+Best regards,
+[Your Name]
+Customer Support Team`
+    }
+  ],
+  'login-auth': [
+    {
+      id: '1',
+      title: 'Password Reset Instructions',
+      message: `Hi [Customer Name],
+
+I'm sorry to hear you're having trouble accessing your account. Here's how to reset your password:
+
+1. Go to our login page and click "Forgot Password"
+2. Enter your email address associated with the account
+3. Check your email for a password reset link (please check spam folder too)
+4. Click the link and create your new password
+
+If you don't receive the email within 15 minutes, please reply to this email and we'll investigate further.
+
+Best,
+[Your Name]`
+    }
+  ],
+  'payments-billing': [
+    {
+      id: '1',
+      title: 'Invoice Request',
+      message: `Hello [Customer Name],
+
+I'd be happy to provide you with a copy of your invoice. 
+
+The requested invoice has been sent to your registered email address. Please check your inbox (and spam folder) for an email from our billing system.
+
+If you need invoices from a specific date range or can't find the email, please let me know the following:
+- Invoice period you're looking for
+- The email address on file
+
+I'll be glad to resend them or provide alternative formats if needed.
+
+Best regards,
+[Your Name]`
+    }
+  ],
+  technical: [
+    {
+      id: '1',
+      title: 'Bug Report Acknowledgement',
+      message: `Hi [Customer Name],
+
+Thank you for bringing this issue to our attention. We appreciate you taking the time to report it.
+
+Our technical team has been notified and will investigate the problem. For faster resolution, could you please provide:
+
+1. The exact steps to reproduce the issue
+2. Any error messages you're seeing
+3. Your browser/device information
+4. Screenshots if possible
+
+We'll update you as soon as we have more information.
+
+Best,
+[Your Name]`
+    }
+  ],
+  account: [
+    {
+      id: '1',
+      title: 'Account Closure Confirmation',
+      message: `Dear [Customer Name],
+
+I'm sorry to see you go. Your account closure request has been processed.
+
+Please note:
+- All your data will be permanently deleted within 30 days
+- You won't receive any further communications from us
+- If you change your mind, you can reactivate your account within the next 30 days by logging in
+
+If there's anything we could have done better, we'd appreciate your feedback.
+
+Thank you for being with us.
+
+Best regards,
+[Your Name]`
+    }
+  ],
+  general: [
+    {
+      id: '1',
+      title: 'Business Hours Response',
+      message: `Thank you for your message.
+
+Our support team is available during our business hours:
+Monday-Friday: 9:00 AM - 6:00 PM [Your Timezone]
+Weekends: Closed
+
+We've received your inquiry and will respond in the order it was received. For urgent matters, please call us at [phone number].
+
+We appreciate your patience.
+
+Best regards,
+[Your Name]`
+    }
+  ]
+}
+
+export default function CategoryPage() {
+  const params = useParams()
+  const router = useRouter()
+  const categoryId = params.id as string
+  
+  const [drafts, setDrafts] = useState<any[]>([])
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [newDraft, setNewDraft] = useState({ title: '', message: '' })
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const categoryNames: { [key: string]: string } = {
+    compliance: 'Compliance',
+    'login-auth': 'Login & Authentication',
+    'payments-billing': 'Payments & Billing',
+    technical: 'Technical Support',
+    account: 'Account Management',
+    general: 'General Inquiries'
+  }
+
+  useEffect(() => {
+    // Load drafts from localStorage or use initial data
+    const savedDrafts = localStorage.getItem(`drafts-${categoryId}`)
+    if (savedDrafts) {
+      setDrafts(JSON.parse(savedDrafts))
+    } else {
+      setDrafts(initialDrafts[categoryId as keyof typeof initialDrafts] || [])
+    }
+  }, [categoryId])
+
+  const saveDrafts = (updatedDrafts: any[]) => {
+    setDrafts(updatedDrafts)
+    localStorage.setItem(`drafts-${categoryId}`, JSON.stringify(updatedDrafts))
+  }
+
+  const handleAddDraft = () => {
+    if (newDraft.title && newDraft.message) {
+      const draft = {
+        id: Date.now().toString(),
+        ...newDraft
+      }
+      const updatedDrafts = [...drafts, draft]
+      saveDrafts(updatedDrafts)
+      setNewDraft({ title: '', message: '' })
+      setShowAddForm(false)
+    }
+  }
+
+  const handleDeleteDraft = (id: string) => {
+    const updatedDrafts = drafts.filter(draft => draft.id !== id)
+    saveDrafts(updatedDrafts)
+  }
+
+  const handleCopy = async (text: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedId(id)
+      setTimeout(() => setCopiedId(null), 2000)
+    } catch (err) {
+      console.error('Failed to copy text: ', err)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => router.back()}
+              className="flex items-center text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeft size={20} className="mr-2" />
+              Back
+            </button>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {categoryNames[categoryId] || categoryId} Drafts
+            </h1>
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="flex items-center bg-[#00BFA5] text-white px-4 py-2 rounded-lg hover:bg-[#00a892] transition-colors"
+            >
+              <Plus size={20} className="mr-2" />
+              Add Draft
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        {/* Add Draft Form */}
+        {showAddForm && (
+          <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6 shadow-sm">
+            <h3 className="text-lg font-semibold mb-4">Add New Draft</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  value={newDraft.title}
+                  onChange={(e) => setNewDraft({ ...newDraft, title: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00BFA5] focus:border-transparent"
+                  placeholder="Enter draft title..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Message
+                </label>
+                <textarea
+                  value={newDraft.message}
+                  onChange={(e) => setNewDraft({ ...newDraft, message: e.target.value })}
+                  rows={6}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#00BFA5] focus:border-transparent"
+                  placeholder="Enter your draft message..."
+                />
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={handleAddDraft}
+                  className="bg-[#00BFA5] text-white px-4 py-2 rounded-lg hover:bg-[#00a892] transition-colors"
+                >
+                  Save Draft
+                </button>
+                <button
+                  onClick={() => setShowAddForm(false)}
+                  className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Drafts List */}
+        <div className="space-y-4">
+          {drafts.map((draft) => (
+            <div
+              key={draft.id}
+              className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-start justify-between mb-4">
+                <h3 className="text-xl font-semibold text-gray-900">
+                  {draft.title}
+                </h3>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleCopy(draft.message, draft.id)}
+                    className={`flex items-center px-3 py-2 rounded-lg transition-colors ${
+                      copiedId === draft.id
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    <Copy size={16} className="mr-2" />
+                    {copiedId === draft.id ? 'Copied!' : 'Copy'}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteDraft(draft.id)}
+                    className="flex items-center px-3 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              </div>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <pre className="whitespace-pre-wrap text-gray-700 font-sans text-sm leading-relaxed">
+                  {draft.message}
+                </pre>
+              </div>
+            </div>
+          ))}
+
+          {drafts.length === 0 && (
+            <div className="text-center py-12">
+              <FileText size={48} className="mx-auto text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                No drafts yet
+              </h3>
+              <p className="text-gray-600 mb-4">
+                Get started by creating your first support draft
+              </p>
+              <button
+                onClick={() => setShowAddForm(true)}
+                className="bg-[#00BFA5] text-white px-6 py-2 rounded-lg hover:bg-[#00a892] transition-colors"
+              >
+                Create Draft
+              </button>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}
